@@ -1,36 +1,30 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Studio Barber — Sistema de Turnos y Fila Virtual en Tiempo Real
 
-## Getting Started
+Aplicación web full-stack mobile-first para gestionar la fila virtual de una barbería en tiempo real, construida con **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, **Supabase (PostgreSQL + Realtime)** y lista para **Meta WhatsApp Cloud API**.
 
-First, run the development server:
+## Estructura del Proyecto
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- `schema.sql` — Esquema SQL completo (tablas `shop_settings`, `clients`, `appointments`, RPC atómica `book_appointment`, políticas RLS y publicación `supabase_realtime`).
+- `public/images/barber-bg.jpg` — Fotografía de la barbería usada como fondo en la vista del cliente.
+- `src/app/page.tsx` — Vista pública del cliente (`/`) con reconocimiento por celular, cálculo de espera y seguimiento en vivo.
+- `src/app/admin/page.tsx` — Panel del barbero (`/admin`) protegido por PIN, con interruptor maestro, configuración de minutos, cola activa, enlaces WhatsApp y KPIs.
+- `src/app/api/appointments/route.ts` — Reserva atómica de turnos usando la función RPC `book_appointment`.
+- `src/app/api/whatsapp/confirm/route.ts` — Integración con Meta WhatsApp Cloud API (`v21.0`) con fallback silencioso en desarrollo.
+- `src/app/api/admin/*` — Endpoints protegidos por cookie HttpOnly firmada (`auth`, `settings`, `appointments/[id]`, `kpis`).
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Puesta en Marcha
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. **Crear proyecto en Supabase** y ejecutar el contenido de `schema.sql` en el **SQL Editor**.
+2. **Configurar variables de entorno**: copia `.env.local.example` a `.env.local` y completa tus credenciales:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+   - `ADMIN_PIN` (PIN de acceso a `/admin`, por defecto `1234`)
+   - Opcional para WhatsApp automático: `WHATSAPP_API_TOKEN` y `WHATSAPP_PHONE_NUMBER_ID`
+3. **Ejecutar en desarrollo**:
+   ```bash
+   npm install
+   npm run dev
+   ```
+   - Vista del cliente: `http://localhost:3000/`
+   - Panel del barbero: `http://localhost:3000/admin`
