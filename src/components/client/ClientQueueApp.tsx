@@ -1,12 +1,20 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { Loader2, Scissors, ShieldCheck } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Clock,
+  Loader2,
+  Scissors,
+  ShieldCheck,
+  Users,
+} from 'lucide-react';
 import {
   getSupabaseBrowserClient,
   isSupabaseConfigured,
 } from '@/lib/supabase/client';
+import { formatWaitDuration } from '@/lib/utils';
 import type {
   AppointmentWithClient,
   BookAppointmentResult,
@@ -16,6 +24,7 @@ import { ShopStatusBadge } from '@/components/ui/ShopStatusBadge';
 import { ClosedShopView } from '@/components/client/ClosedShopView';
 import { BookingForm } from '@/components/client/BookingForm';
 import { LiveQueueTracker } from '@/components/client/LiveQueueTracker';
+import { AdminDashboard } from '@/components/admin/AdminDashboard';
 
 const STORAGE_APPT_KEY = 'barberia_active_appointment_id';
 const STORAGE_AHEAD_KEY = 'barberia_initial_turns_ahead';
@@ -33,6 +42,9 @@ export function ClientQueueApp() {
     string | null
   >(null);
   const [initialTurnsAhead, setInitialTurnsAhead] = useState<number>(0);
+  const [viewMode, setViewMode] = useState<'landing' | 'client' | 'barber'>(
+    'landing'
+  );
 
   const loadState = useCallback(async () => {
     if (!configured) return;
@@ -72,7 +84,10 @@ export function ClientQueueApp() {
       if (typeof window !== 'undefined') {
         const savedId = window.localStorage.getItem(STORAGE_APPT_KEY);
         const savedAhead = window.localStorage.getItem(STORAGE_AHEAD_KEY);
-        if (savedId) setTrackedAppointmentId(savedId);
+        if (savedId) {
+          setTrackedAppointmentId(savedId);
+          setViewMode('client');
+        }
         if (savedAhead) setInitialTurnsAhead(Number(savedAhead) || 0);
       }
       void loadState();
@@ -146,6 +161,7 @@ export function ClientQueueApp() {
   function handleBooked(booking: BookAppointmentResult) {
     setTrackedAppointmentId(booking.appointment_id);
     setInitialTurnsAhead(booking.turns_ahead);
+    setViewMode('client');
     if (typeof window !== 'undefined') {
       window.localStorage.setItem(STORAGE_APPT_KEY, booking.appointment_id);
       window.localStorage.setItem(
@@ -165,6 +181,13 @@ export function ClientQueueApp() {
     }
   }
 
+  if (viewMode === 'barber') {
+    return <AdminDashboard onBack={() => setViewMode('landing')} />;
+  }
+
+  const estimatedWaitNow =
+    activeQueue.length * (settings?.default_cut_minutes ?? 30);
+
   return (
     <div className="relative min-h-[100dvh] w-full overflow-x-hidden bg-[#0F0F0F]">
       {/* Imagen de fondo de la barbería con overlay oscuro manteniendo silla y luces LED */}
@@ -180,17 +203,30 @@ export function ClientQueueApp() {
 
       {/* Contenido Mobile-First */}
       <div className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-md sm:max-w-lg flex-col justify-between px-3.5 py-4 sm:px-6 sm:py-8">
-        {/* Header inspirado en el afiche de la barbería */}
+        {/* Header con estado arriba a la izquierda y acceso discreto de Barbero arriba a la derecha */}
         <header className="flex flex-col items-center text-center">
           <div className="mb-4 flex w-full items-center justify-between gap-2">
             <ShopStatusBadge isOpen={Boolean(settings?.is_open)} />
-            <Link
-              href="/admin"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#2E2E2E] bg-[#1A1A1A]/85 px-3 py-1.5 text-xs font-medium text-neutral-300 transition hover:border-white/30 hover:text-white"
-            >
-              <ShieldCheck className="h-3.5 w-3.5" />
-              <span>Barbero</span>
-            </Link>
+            <div className="flex items-center gap-2">
+              {viewMode === 'client' && !trackedAppointment && (
+                <button
+                  type="button"
+                  onClick={() => setViewMode('landing')}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#2E2E2E] bg-[#1A1A1A]/85 px-2.5 py-1.5 text-xs font-medium text-neutral-300 transition hover:border-white/30 hover:text-white"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>Inicio</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setViewMode('barber')}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#2E2E2E] bg-[#1A1A1A]/85 px-3 py-1.5 text-xs font-medium text-neutral-300 transition hover:border-white/30 hover:text-white"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span>Barbero</span>
+              </button>
+            </div>
           </div>
 
           <div className="mb-1.5 inline-flex max-w-full items-center gap-2 text-[11px] uppercase tracking-[0.22em] sm:tracking-[0.28em] text-neutral-300">
@@ -226,6 +262,50 @@ export function ClientQueueApp() {
               <span className="text-xs uppercase tracking-widest text-neutral-300">
                 Conectando fila en vivo...
               </span>
+            </div>
+          ) : viewMode === 'landing' && !trackedAppointment ? (
+            <div className="w-full rounded-2xl border border-[#2E2E2E] bg-[#1A1A1A]/90 p-6 sm:p-7 text-center shadow-2xl backdrop-blur-md led-glow">
+              <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full border-2 border-white/80 bg-[#0F0F0F] led-ring animate-led-pulse">
+                <Scissors className="h-8 w-8 text-white" />
+              </div>
+
+              <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-wide text-white">
+                Tu turno en tiempo real
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-neutral-300">
+                Pide tu turno desde el celular sin hacer fila y mira en vivo
+                cuando sea tu momento de pasar a la silla.
+              </p>
+
+              {settings?.is_open ? (
+                <div className="mt-4 inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-[#2E2E2E] bg-[#0F0F0F]/90 px-4 py-2 text-xs text-neutral-300">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Users className="h-3.5 w-3.5 text-white" />
+                    <strong className="text-white">{activeQueue.length}</strong>{' '}
+                    en fila
+                  </span>
+                  <span className="text-neutral-600">·</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Clock className="h-3.5 w-3.5 text-white" />
+                    {activeQueue.length === 0
+                      ? 'Sin espera'
+                      : `~${formatWaitDuration(estimatedWaitNow)}`}
+                  </span>
+                </div>
+              ) : (
+                <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#2E2E2E] bg-[#0F0F0F]/90 px-4 py-2 text-xs text-neutral-400">
+                  <span>Barbería cerrada por el momento</span>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setViewMode('client')}
+                className="group mt-6 flex w-full items-center justify-center gap-2.5 rounded-full border border-white/25 bg-white px-6 py-4 text-base font-bold text-[#0F0F0F] shadow-[0_0_24px_rgba(255,255,255,0.28)] transition hover:scale-[1.01] hover:bg-neutral-100 active:scale-[0.99]"
+              >
+                <span>Soy cliente</span>
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              </button>
             </div>
           ) : !settings?.is_open && !trackedAppointment ? (
             <ClosedShopView shopName={shopName} />

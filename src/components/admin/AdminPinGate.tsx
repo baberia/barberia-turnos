@@ -6,9 +6,10 @@ import { ArrowLeft, KeyRound, Loader2, Lock } from 'lucide-react';
 
 interface AdminPinGateProps {
   onAuthenticated: () => void;
+  onBack?: () => void;
 }
 
-export function AdminPinGate({ onAuthenticated }: AdminPinGateProps) {
+export function AdminPinGate({ onAuthenticated, onBack }: AdminPinGateProps) {
   const [pin, setPin] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -103,13 +104,24 @@ export function AdminPinGate({ onAuthenticated }: AdminPinGateProps) {
         </form>
 
         <div className="mt-5 text-center">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs text-neutral-400 transition hover:text-white"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Volver a vista del cliente
-          </Link>
+          {onBack ? (
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex items-center gap-1.5 text-xs text-neutral-400 transition hover:text-white"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Volver al inicio
+            </button>
+          ) : (
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-xs text-neutral-400 transition hover:text-white"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Volver a vista del cliente
+            </Link>
+          )}
         </div>
       </div>
     </div>

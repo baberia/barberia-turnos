@@ -29,7 +29,11 @@ import { KpiDashboard } from '@/components/admin/KpiDashboard';
 
 const QUICK_MINUTES = [20, 25, 30, 45];
 
-export function AdminDashboard() {
+interface AdminDashboardProps {
+  onBack?: () => void;
+}
+
+export function AdminDashboard({ onBack }: AdminDashboardProps = {}) {
   const shopName = process.env.NEXT_PUBLIC_SHOP_NAME || 'Studio Barber';
   const configured = isSupabaseConfigured();
 
@@ -277,7 +281,12 @@ export function AdminDashboard() {
   }
 
   if (!authenticated) {
-    return <AdminPinGate onAuthenticated={() => setAuthenticated(true)} />;
+    return (
+      <AdminPinGate
+        onAuthenticated={() => setAuthenticated(true)}
+        onBack={onBack}
+      />
+    );
   }
 
   return (
@@ -303,14 +312,24 @@ export function AdminDashboard() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <Link
-              href="/"
-              target="_blank"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#2E2E2E] bg-[#1A1A1A] px-2.5 py-1.5 sm:px-3 text-xs font-medium text-neutral-300 transition hover:border-white/30 hover:text-white"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Vista Cliente</span>
-            </Link>
+            {onBack ? (
+              <button
+                type="button"
+                onClick={onBack}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#2E2E2E] bg-[#1A1A1A] px-2.5 py-1.5 sm:px-3 text-xs font-medium text-neutral-300 transition hover:border-white/30 hover:text-white"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                <span>Vista Cliente</span>
+              </button>
+            ) : (
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#2E2E2E] bg-[#1A1A1A] px-2.5 py-1.5 sm:px-3 text-xs font-medium text-neutral-300 transition hover:border-white/30 hover:text-white"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Vista Cliente</span>
+              </Link>
+            )}
             <button
               type="button"
               onClick={handleLogout}
